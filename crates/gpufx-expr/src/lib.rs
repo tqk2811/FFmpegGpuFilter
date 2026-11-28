@@ -1,8 +1,9 @@
-//! Expressions for `expr` parameters (and the editor's motion paths): small math expressions given as text (from the command line or
-//! `sendcmd`) and compiled into the shaders as functions, so they are evaluated per
-//! pixel or per particle on the GPU. The text is parsed into a tree and the shader code
-//! is generated from the tree, never pasted: only numbers, the declared variables,
-//! `+ - * / ^`, parentheses and a fixed list of math functions get through.
+//! Small math expressions given as text: only numbers, the declared variables, `+ - * / ^`,
+//! parentheses and a fixed list of math functions get through. The text is parsed into a tree,
+//! which is either evaluated on the CPU ([`Expr::eval`], as the editor's motion paths are) or
+//! turned into shader code (the `expr` parameters of the effects, given from the command line or
+//! `sendcmd` and evaluated per pixel or per particle on the GPU); the code is generated from the
+//! tree, never pasted.
 
 /// A syntax or limit error in an expression text.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,6 +23,16 @@ pub const MAX_EXPR_LEN: usize = 1024;
 const MAX_NODES: usize = 512;
 /// Deepest nesting of one expression.
 const MAX_DEPTH: usize = 32;
+
+/// The names of the functions an expression may call, in a fixed order.
+pub fn function_names() -> impl Iterator<Item = &'static str> {
+    FUNCTIONS.iter().map(|f| f.0)
+}
+
+/// The names of the constants an expression may use.
+pub fn constant_names() -> impl Iterator<Item = &'static str> {
+    CONSTANTS.iter().map(|c| c.0)
+}
 
 /// Functions an expression may call: name, arity, WGSL name, GLSL name.
 const FUNCTIONS: &[(&str, usize, &str, &str)] = &[
