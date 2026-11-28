@@ -1,0 +1,10 @@
+[package]
+name = "gpufx-expr"
+description = "Small math expressions: parsed from text, evaluated on the CPU and turned into WGSL/GLSL"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.88"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]

@@ -1,10 +1,20 @@
-//! `expr` parameters: small math expressions given as text (from the command line or
+//! Expressions for `expr` parameters (and the editor's motion paths): small math expressions given as text (from the command line or
 //! `sendcmd`) and compiled into the shaders as functions, so they are evaluated per
 //! pixel or per particle on the GPU. The text is parsed into a tree and the shader code
 //! is generated from the tree, never pasted: only numbers, the declared variables,
 //! `+ - * / ^`, parentheses and a fixed list of math functions get through.
 
-use crate::Error;
+/// A syntax or limit error in an expression text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Error(pub String);
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for Error {}
 
 /// Longest expression text, in bytes.
 pub const MAX_EXPR_LEN: usize = 1024;
@@ -70,7 +80,7 @@ struct Parser<'a> {
 
 impl Parser<'_> {
     fn err(&self, msg: impl std::fmt::Display) -> Error {
-        Error::Param(format!("expression `{}`: {msg} at column {}", String::from_utf8_lossy(self.s), self.pos + 1))
+        Error(format!("expression `{}`: {msg} at column {}", String::from_utf8_lossy(self.s), self.pos + 1))
     }
 
     fn skip(&mut self) {
@@ -233,10 +243,10 @@ impl Expr {
     pub fn parse(text: &str, vars: &[String]) -> Result<Self, Error> {
         let text = text.trim();
         if text.len() > MAX_EXPR_LEN {
-            return Err(Error::Param(format!("expression longer than {MAX_EXPR_LEN} bytes")));
+            return Err(Error(format!("expression longer than {MAX_EXPR_LEN} bytes")));
         }
         if !text.is_ascii() {
-            return Err(Error::Param(format!("expression `{text}`: only ASCII is allowed")));
+            return Err(Error(format!("expression `{text}`: only ASCII is allowed")));
         }
         let mut p = Parser { s: text.as_bytes(), pos: 0, vars, nodes: 0 };
         let root = p.sum(0)?;
@@ -379,7 +389,7 @@ impl Expr {
     }
 
     /// The helper every generated function uses, declared once before them.
-    pub(crate) fn helper(glsl: bool) -> &'static str {
+    pub fn helper(glsl: bool) -> &'static str {
         if glsl {
             "float gpufx_num(float x) { return x; }\n"
         } else {
@@ -388,7 +398,7 @@ impl Expr {
     }
 
     /// `fn gpufx_expr_<name>(<vars>: f32...) -> f32` in WGSL.
-    pub(crate) fn wgsl_fn(&self, name: &str, vars: &[String]) -> String {
+    pub fn wgsl_fn(&self, name: &str, vars: &[String]) -> String {
         let args: Vec<String> = vars.iter().map(|v| format!("gpufx_v_{v}: f32")).collect();
         // NaN and infinities become 0.
         format!(
@@ -399,7 +409,7 @@ impl Expr {
     }
 
     /// `float gpufx_expr_<name>(float <vars>...)` in GLSL.
-    pub(crate) fn glsl_fn(&self, name: &str, vars: &[String]) -> String {
+    pub fn glsl_fn(&self, name: &str, vars: &[String]) -> String {
         let args: Vec<String> = vars.iter().map(|v| format!("float gpufx_v_{v}")).collect();
         format!(
             "float gpufx_expr_{name}({}) {{ float v = {}; return abs(v) <= 3.4028235e38 ? v : 0.0; }}\n",

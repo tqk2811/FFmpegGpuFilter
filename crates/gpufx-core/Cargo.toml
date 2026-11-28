@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+gpufx-expr = { path = "../gpufx-expr" }
 # No OpenGL: it cannot share FFmpeg frames and has no R8/R16 storage textures for YUV planes.
 wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "dx12", "metal", "vulkan", "wgsl", "naga-ir", "noop"] }
 pollster = "0.4"

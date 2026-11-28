@@ -7,7 +7,8 @@ mod convert;
 pub mod d3d12;
 #[cfg(windows)]
 mod dxil;
-pub mod expr;
+/// The expression parser lives in its own crate so CPU-only users (the editor) need no GPU stack.
+pub use gpufx_expr as expr;
 pub mod frame;
 pub mod graph;
 pub mod hdr;
@@ -62,4 +63,10 @@ pub enum Error {
     /// A graph description is malformed or wired wrongly (labels, pads, cycles).
     #[error("graph: {0}")]
     Graph(String),
+}
+
+impl From<expr::Error> for Error {
+    fn from(e: expr::Error) -> Self {
+        Error::Param(e.0)
+    }
 }

@@ -294,6 +294,7 @@ name = "gpufx-core"
 version = "0.1.0"
 dependencies = [
  "ash",
+ "gpufx-expr",
  "gpufx-nnconv",
  "image",
  "libloading",
@@ -310,6 +311,10 @@ dependencies = [
  "windows",
  "zip",
 ]
+
+[[package]]
+name = "gpufx-expr"
+version = "0.1.0"
 
 [[package]]
 name = "gpufx-ffi"

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/gpufx-core", "crates/gpufx-ffi", "crates/gpufx-cli", "crates/gpufx-nnconv"]
+members = ["crates/gpufx-core", "crates/gpufx-expr", "crates/gpufx-ffi", "crates/gpufx-cli", "crates/gpufx-nnconv"]
 
 [workspace.package]
 version = "0.1.0"
@@ -10,6 +10,7 @@ repository = "https://github.com/tqk2811/FFmpegGpuFilter"
 
 [workspace.dependencies]
 gpufx-core = { path = "crates/gpufx-core" }
+gpufx-expr = { path = "crates/gpufx-expr" }
 
 [profile.release]
 lto = "thin"
