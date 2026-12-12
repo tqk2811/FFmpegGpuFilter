@@ -274,6 +274,18 @@ impl Expr {
 
     /// Evaluates the expression on the CPU (tests, previews).
     pub fn eval(&self, vars: &[f64]) -> f64 {
+        // As on the GPU: NaN and infinities become 0.
+        let v = self.eval_raw(vars);
+        if v.is_finite() {
+            v
+        } else {
+            0.0
+        }
+    }
+
+    /// [`Expr::eval`] without turning NaN and infinities into 0, for a caller that must report
+    /// them rather than use 0.
+    pub fn eval_raw(&self, vars: &[f64]) -> f64 {
         fn go(n: &Node, v: &[f64]) -> f64 {
             match n {
                 Node::Num(x) => *x,
@@ -327,13 +339,7 @@ impl Expr {
                 }
             }
         }
-        // As on the GPU: NaN and infinities become 0.
-        let v = go(&self.root, vars);
-        if v.is_finite() {
-            v
-        } else {
-            0.0
-        }
+        go(&self.root, vars)
     }
 
     /// The expression as shader code, variables named `gpufx_v_<name>`.
@@ -440,6 +446,14 @@ mod tests {
 
     fn eval(text: &str, v: &[f64]) -> f64 {
         Expr::parse(text, &vars()).unwrap().eval(v)
+    }
+
+    #[test]
+    fn eval_raw_keeps_what_eval_turns_into_zero() {
+        let expr = Expr::parse("1 / (u - 1)", &vars()).unwrap();
+        assert_eq!(expr.eval(&[1.0, 0.0, 0.0]), 0.0);
+        assert_eq!(expr.eval_raw(&[1.0, 0.0, 0.0]), f64::INFINITY);
+        assert_eq!(expr.eval_raw(&[2.0, 0.0, 0.0]), 1.0);
     }
 
     #[test]
